@@ -15,38 +15,50 @@ class TodoViewModel : ViewModel() {
     private val _todos = MutableStateFlow<List<Todo>>(emptyList())
     val todos = _todos.asStateFlow()
 
+
     fun observeTodos(userId: String) {
+        if (userId.isEmpty()) return
+
         viewModelScope.launch {
             repository.getTodos(userId).collect { listTodo ->
                 _todos.value = listTodo
             }
         }
     }
+
     fun add(userId: String, title: String, priority: Int) {
+        if (title.isBlank()) return
+
         viewModelScope.launch {
             repository.addTodo(userId, title)
+
         }
     }
+
 
     fun toggle(userId: String, todo: Todo) {
         viewModelScope.launch {
             repository.updateTodoStatus(
                 userId = userId,
-                todoId = todo.todoId,
+                todoId = todo.id,
                 isDone = !todo.isDone
             )
         }
     }
 
+
     fun updateTitle(userId: String, todoId: String, newTitle: String) {
+        if (newTitle.isBlank()) return
+
         viewModelScope.launch {
             repository.updateTodoTitle(userId, todoId, newTitle)
         }
     }
 
-    fun delete(userId: String, todoId: String) {
+
+    fun delete(userId: String, id: String) {
         viewModelScope.launch {
-            repository.deleteTodo(userId, todoId)
+            repository.deleteTodo(userId, id)
         }
     }
 }

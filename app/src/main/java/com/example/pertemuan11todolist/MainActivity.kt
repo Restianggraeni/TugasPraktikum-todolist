@@ -4,11 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,12 +26,19 @@ import com.example.pertemuan11todolist.presentation.todo.TodoScreen
 import com.example.pertemuan11todolist.presentation.todo.TodoViewModel
 import com.example.pertemuan11todolist.ui.theme.Pertemuan11todoListTheme
 import kotlinx.coroutines.launch
-import java.lang.String
+
+
+object Routes {
+    const val SIGN_IN = "sign_in"
+    const val TODO_LIST = "todo_list"
+    const val EDIT_TODO = "edit_todo/{todoId}"
+}
 
 class MainActivity : ComponentActivity() {
 
     private val googleAuthUiClient by lazy {
-        GoogleAuthUiClient(context = applicationContext)
+        GoogleAuthUiClient(context = this
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,23 +55,27 @@ class MainActivity : ComponentActivity() {
                     val todoViewModel: TodoViewModel = viewModel()
                     val scope = rememberCoroutineScope()
 
-                    NavHost(navController = navController, startDestination = "sign_in"){
-                        composable("sign_in") {
+                    NavHost(
+                        navController = navController,
+                        startDestination = Routes.SIGN_IN
+                    ) {
+                        // 1. SCREEN: SIGN IN
+                        composable(Routes.SIGN_IN) {
                             val signInViewModel: SignInViewModel = viewModel()
                             val state by signInViewModel.state.collectAsStateWithLifecycle()
 
                             LaunchedEffect(Unit) {
                                 if (googleAuthUiClient.getSignInUser() != null) {
-                                    navController.navigate("todo_list") {
-                                        popUpTo("sign_in") { inclusive = true }
+                                    navController.navigate(Routes.TODO_LIST) {
+                                        popUpTo(Routes.SIGN_IN) { inclusive = true }
                                     }
                                 }
                             }
 
                             LaunchedEffect(state.isSignInSuccessful) {
                                 if (state.isSignInSuccessful) {
-                                    navController.navigate("todo_list") {
-                                        popUpTo("sign_in") { inclusive = true }
+                                    navController.navigate(Routes.TODO_LIST) {
+                                        popUpTo(Routes.SIGN_IN) { inclusive = true }
                                     }
                                     signInViewModel.resetState()
                                 }
@@ -86,33 +92,33 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // 2. SCREEN: TODO LIST
-                        composable("todo_list") {
+                        composable(Routes.TODO_LIST) {
                             TodoScreen(
                                 userData = googleAuthUiClient.getSignInUser(),
                                 viewModel = todoViewModel,
                                 onSignOut = {
                                     scope.launch {
                                         googleAuthUiClient.signOut()
-                                        navController.navigate("sign_in") {
-                                            popUpTo("todo_list") { inclusive = true }
+                                        navController.navigate(Routes.SIGN_IN) {
+                                            popUpTo(Routes.TODO_LIST) { inclusive = true }
                                         }
                                     }
                                 },
                                 onNavigateToEdit = { todo ->
-                                    navController.navigate("edit_todo/${todo.todoId}")
+                                    navController.navigate("edit_todo/${todo.id}")
                                 }
                             )
                         }
 
-                        // 3. SCREEN: EDIT TODO
                         composable(
-                            route = "edit_todo/{todoId}",
+                            route = Routes.EDIT_TODO,
                             arguments = listOf(navArgument("todoId") { type = NavType.StringType })
                         ) { backStackEntry ->
                             val todoId = backStackEntry.arguments?.getString("todoId") ?: ""
                             val todos by todoViewModel.todos.collectAsStateWithLifecycle()
-                            val todo = todos.find { it.todoId == todoId }
+
+                            // Mencari data todo yang sesuai dengan ID dari list
+                            val todo = todos.find { it.id == todoId }
                             val userId = googleAuthUiClient.getSignInUser()?.userId ?: ""
 
                             todo?.let {
@@ -122,7 +128,9 @@ class MainActivity : ComponentActivity() {
                                         todoViewModel.updateTitle(userId, todoId, newTitle)
                                         navController.popBackStack()
                                     },
-                                    onBack = { navController.popBackStack() }
+                                    onBack = {
+                                        navController.popBackStack()
+                                    }
                                 )
                             }
                         }

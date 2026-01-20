@@ -14,3 +14,4 @@ val Pink40 = Color(0xFF7D5260)
 val HighPriority = Color(0xFFFF5252)
 val MediumPriority = Color(0xFFFFD740)
 val LowPriority = Color(0xFF69F0AE)
+
